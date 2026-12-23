@@ -33,9 +33,23 @@ export function Dropdown({
 }: DropdownProps) {
   const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxId = useId();
   const selected = options.find((opt) => opt.value === value);
+
+  const toggleOpen = () => {
+    setOpen((prev) => {
+      if (!prev && triggerRef.current) {
+        const rect = triggerRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+        setOpenUpward(spaceBelow < 260 && spaceAbove > spaceBelow);
+      }
+      return !prev;
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -67,13 +81,14 @@ export function Dropdown({
       ) : null}
 
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
-        onClick={() => setOpen((prev) => !prev)}
-        className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-white px-4 py-3 text-left text-base font-medium text-ink shadow-[3px_3px_0_#141414] transition-colors hover:bg-sun/50 ${
+        onClick={toggleOpen}
+        className={`flex w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-2 border-ink bg-white px-4 py-3 text-left text-base font-medium text-ink shadow-[3px_3px_0_#141414] transition-colors hover:bg-sun/50 ${
           open ? "bg-sun/40" : ""
         }`}
       >
@@ -109,11 +124,13 @@ export function Dropdown({
           <motion.ul
             id={listboxId}
             role="listbox"
-            initial={reduce ? false : { opacity: 0, y: -8, scale: 0.98 }}
+            initial={reduce ? false : { opacity: 0, y: openUpward ? 8 : -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduce ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+            exit={reduce ? undefined : { opacity: 0, y: openUpward ? 6 : -6, scale: 0.98 }}
             transition={spring}
-            className="absolute left-0 right-0 z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border-2 border-ink bg-cream p-1.5 shadow-[5px_5px_0_#141414]"
+            className={`absolute left-0 right-0 z-50 max-h-[min(18rem,45vh)] w-full overflow-y-auto overscroll-contain rounded-2xl border-2 border-ink bg-cream p-1.5 shadow-[5px_5px_0_#141414] ${
+              openUpward ? "bottom-full mb-2" : "top-full mt-2"
+            }`}
           >
             {options.map((opt) => {
               const active = opt.value === value;

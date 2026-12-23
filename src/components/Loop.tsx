@@ -1,322 +1,718 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  AnimatePresence,
   motion,
+  MotionValue,
+  useMotionTemplate,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowDown, CheckCircle2, MapPin } from "lucide-react";
-import { loopSteps } from "../data/content";
+import {
+  ArrowDown,
+  Bike,
+  ChevronDown,
+  Coins,
+  MapPin,
+  Sparkles,
+  Wallet,
+  Zap,
+} from "lucide-react";
+import topUpImg from "../assets/images/vevgo_step_topup_1798014038328.jpg";
+import riderImg from "../assets/images/vevgo_step_rider_1798014039485.jpg";
+import cashbackImg from "../assets/images/vevgo_step_cashback_1798014040088.jpg";
+import spendImg from "../assets/images/vevgo_step_spend_1798014041279.jpg";
 
-const stages = [
+type Chapter = {
+  id: string;
+  index: string;
+  label: string;
+  headline: string;
+  body: string;
+  stat: string;
+  statLabel: string;
+  image: string;
+  alt: string;
+  surface: string;
+  accentIcon: typeof Wallet;
+  floatingTop: { text: string; tone: string };
+  floatingBottom: { text: string; tone: string };
+  // Focal coordinates where the circular portal blooms open on scroll
+  portalOrigin: { x: string; y: string };
+  // Scroll window [start, end] where this layer reveals over the previous one
+  revealRange: [number, number] | null;
+  // Scroll window [start, end] where this layer zooms out as the next one opens
+  exitRange: [number, number] | null;
+  // Scroll window [enterStart, enterEnd, exitStart, exitEnd] for scrubbed copy
+  textRange: [number, number, number, number];
+};
+
+const chapters: Chapter[] = [
   {
-    stop: "Lekki Phase 1",
-    title: "Wallet funded",
-    line: "₦25,000 ready to use across all 8 services.",
-    chip: "Step 1 · Lekki",
-    bg: "bg-sun",
-    img: "/illustrations/wallet.jpg",
+    id: "top-up",
+    index: "01",
+    label: "Top up",
+    headline: "Fund your wallet once.",
+    body: "Move naira from any Nigerian bank or card in seconds. One balance covers your ride to work, lunch, and power bill.",
+    stat: "₦25,000",
+    statLabel: "Ready right away",
+    image: topUpImg,
+    alt: "Young Nigerian woman tapping a card as green naira notes and gold coins arc into her wallet",
+    surface: "#FFE59E",
+    accentIcon: Wallet,
+    floatingTop: { text: "+₦25,000 in", tone: "bg-naira text-cream" },
+    floatingBottom: { text: "Any Nigerian bank", tone: "bg-white text-ink" },
+    portalOrigin: { x: "70%", y: "66%" },
+    revealRange: null,
+    exitRange: [0.16, 0.34],
+    textRange: [-0.1, 0.0, 0.17, 0.27],
   },
   {
-    stop: "Yaba",
-    title: "Order picked up",
-    line: "Your jollof rice is hot, packed, and flying past Yaba.",
-    chip: "Step 2 · Yaba",
-    bg: "bg-peach",
-    img: "/illustrations/food.jpg",
+    id: "riders",
+    index: "02",
+    label: "Riders",
+    headline: "A rider picks up fast.",
+    body: "See the exact price before you tap confirm. Match with a verified rider nearby and watch the route live to your gate.",
+    stat: "Fixed fare",
+    statLabel: "What you see is what you pay",
+    image: riderImg,
+    alt: "Smiling Nigerian delivery rider on a yellow scooter speeding past a Lagos skyline and palm trees",
+    surface: "#FCD7BC",
+    accentIcon: MapPin,
+    floatingTop: { text: "Lekki → Ikeja live", tone: "bg-sun text-ink" },
+    floatingBottom: { text: "Verified riders", tone: "bg-white text-ink" },
+    portalOrigin: { x: "70%", y: "66%" },
+    revealRange: [0.16, 0.34],
+    exitRange: [0.47, 0.65],
+    textRange: [0.22, 0.32, 0.48, 0.58],
   },
   {
-    stop: "Ikeja",
-    title: "Arrived & coins earned",
-    line: "Delivery complete in Ikeja. Cashback coins drop instantly.",
-    chip: "Step 3 · Ikeja",
-    bg: "bg-mint",
-    img: "/illustrations/parcel.jpg",
+    id: "cashback",
+    index: "03",
+    label: "Cashback",
+    headline: "Drop-off done. Coins land.",
+    body: "No promo codes to remember. The second your trip or order wraps up, Vevgo Coins land right inside your wallet.",
+    stat: "+250 Coins",
+    statLabel: "Dropped automatically",
+    image: cashbackImg,
+    alt: "Smiling Nigerian man receiving a hot food bag and parcel at his doorstep while gold coins burst upward",
+    surface: "#CCFDE0",
+    accentIcon: Coins,
+    floatingTop: { text: "Coins added", tone: "bg-[#FFD43B] text-ink" },
+    floatingBottom: { text: "Photo proof", tone: "bg-white text-ink" },
+    portalOrigin: { x: "30%", y: "48%" },
+    revealRange: [0.47, 0.65],
+    exitRange: [0.77, 0.94],
+    textRange: [0.53, 0.63, 0.78, 0.87],
   },
   {
-    stop: "All of Lagos",
-    title: "Ready for your street",
-    line: "Use your coins on airtime, data, or your very next ride.",
-    chip: "Step 4 · Complete",
-    bg: "bg-sky",
-    img: "/illustrations/bills.jpg",
+    id: "spend",
+    index: "04",
+    label: "Spend",
+    headline: "Spend them like cash.",
+    body: "Put your coins toward airtime, data bundles, electricity units, or a discount on Friday night jollof.",
+    stat: "All 8 services",
+    statLabel: "One shared wallet",
+    image: spendImg,
+    alt: "Stack of gold coins radiating energy arcs toward jollof rice, a taxi cab, electricity plug, and Wi-Fi wave",
+    surface: "#D4EEFF",
+    accentIcon: Zap,
+    floatingTop: { text: "Instant bill token", tone: "bg-emerald text-cream" },
+    floatingBottom: { text: "Food · Rides · Bills", tone: "bg-sun text-ink" },
+    portalOrigin: { x: "78%", y: "42%" },
+    revealRange: [0.77, 0.94],
+    exitRange: null,
+    textRange: [0.83, 0.92, 1.15, 1.25],
   },
 ];
 
+const targetStopFractions = [0.04, 0.4, 0.71, 0.98];
+
+/* Full-bleed expanding pastel circle behind the stage, linked directly to scroll */
+function BackgroundPortalWave({
+  chapter,
+  progress,
+  reduce,
+}: {
+  chapter: Chapter;
+  progress: MotionValue<number>;
+  reduce: boolean | null;
+}) {
+  const [start, end] = chapter.revealRange ?? [0, 0.01];
+  const radius = useTransform(progress, [start, end], [0, 155]);
+  const clipPath = useMotionTemplate`circle(${radius}% at ${chapter.portalOrigin.x} ${chapter.portalOrigin.y})`;
+
+  if (reduce || !chapter.revealRange) {
+    return null;
+  }
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{
+        backgroundColor: chapter.surface,
+        clipPath,
+        willChange: "clip-path",
+      }}
+      className="pointer-events-none absolute inset-0"
+    />
+  );
+}
+
+/* Depth-stacked artwork layer with continuous circular portal bloom + counter-scale zoom */
+function PortalArtworkLayer({
+  chapter,
+  index,
+  progress,
+  reduce,
+  activeIndex,
+}: {
+  chapter: Chapter;
+  index: number;
+  progress: MotionValue<number>;
+  reduce: boolean | null;
+  activeIndex: number;
+}) {
+  const [revStart, revEnd] = chapter.revealRange ?? [-1, -0.5];
+  const [exStart, exEnd] = chapter.exitRange ?? [2, 2.5];
+
+  // Continuous portal iris opening from the focal object of the previous illustration
+  const clipRadius = useTransform(progress, [revStart, revEnd], [0, 155]);
+  const clipPath = useMotionTemplate`circle(${clipRadius}% at ${chapter.portalOrigin.x} ${chapter.portalOrigin.y})`;
+
+  // Incoming settles from zoomed-in (1.16 -> 1.0) while outgoing pushes forward gently (1.0 -> 1.12)
+  const incomingScale = useTransform(progress, [revStart, revEnd], [1.16, 1]);
+  const outgoingScale = useTransform(progress, [exStart, exEnd], [1, 1.12]);
+  const combinedScale = useTransform(() => {
+    if (reduce) return 1;
+    if (chapter.revealRange && progress.get() < revEnd) {
+      return incomingScale.get();
+    }
+    return outgoingScale.get();
+  });
+
+  // Subtle counter-rotation settles cleanly as portal locks in
+  const layerRotate = useTransform(progress, [revStart, revEnd], [index % 2 === 0 ? -3.5 : 3.5, 0]);
+
+  // Brief glowing ring pulses along the opening edge right as this portal blooms
+  const ringOpacity = useTransform(
+    progress,
+    [revStart, revStart + 0.03, revEnd - 0.02, revEnd],
+    [0, 1, 1, 0],
+  );
+  const ringScale = useTransform(progress, [revStart, revEnd], [0.1, 2.3]);
+
+  // Fallback instant switch for reduced motion users
+  if (reduce) {
+    return (
+      <div
+        style={{
+          backgroundColor: chapter.surface,
+          opacity: activeIndex === index ? 1 : 0,
+        }}
+        className="absolute inset-0 transition-opacity duration-200"
+      >
+        <img
+          src={chapter.image}
+          alt={chapter.alt}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      style={{
+        backgroundColor: chapter.surface,
+        clipPath: chapter.revealRange ? clipPath : undefined,
+        zIndex: index + 1,
+        willChange: "clip-path",
+      }}
+      className="absolute inset-0 overflow-hidden"
+    >
+      <motion.div
+        style={{
+          scale: combinedScale,
+          rotate: chapter.revealRange ? layerRotate : 0,
+          transformOrigin: `${chapter.portalOrigin.x} ${chapter.portalOrigin.y}`,
+          willChange: "transform",
+        }}
+        className="relative h-full w-full"
+      >
+        <img
+          src={chapter.image}
+          alt={chapter.alt}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+        />
+
+        {/* Subtle alive ambient motion strictly inside the currently dominant scene */}
+        {activeIndex === index && <SceneAmbientAccent step={index} />}
+      </motion.div>
+
+      {/* Expanding crisp ink/gold iris rim visible strictly during the portal bloom */}
+      {chapter.revealRange && (
+        <motion.span
+          aria-hidden="true"
+          style={{
+            left: chapter.portalOrigin.x,
+            top: chapter.portalOrigin.y,
+            opacity: ringOpacity,
+            scale: ringScale,
+            borderColor: index === 1 ? "#0C513F" : index === 2 ? "#FFD43B" : "#00A859",
+          }}
+          className="pointer-events-none absolute h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px]"
+        />
+      )}
+    </motion.div>
+  );
+}
+
+/* Lightweight ambient accents riding inside each illustration */
+function SceneAmbientAccent({ step }: { step: number }) {
+  if (step === 0) {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {[
+          { left: "63%", top: "20%", delay: 0 },
+          { left: "79%", top: "13%", delay: 0.5 },
+        ].map((c, i) => (
+          <motion.span
+            key={i}
+            style={{ left: c.left, top: c.top }}
+            animate={{ y: [0, -14, 0], scale: [0.92, 1.12, 0.92] }}
+            transition={{ duration: 2.3, delay: c.delay, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute grid h-7 w-7 place-items-center rounded-full border-2 border-ink bg-[#FFD43B] text-ink shadow-[2px_2px_0_#141414]"
+          >
+            <span className="font-display text-xs font-extrabold">₦</span>
+          </motion.span>
+        ))}
+      </div>
+    );
+  }
+
+  if (step === 1) {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {[
+          { top: "22%", w: "w-16", color: "bg-emerald", delay: 0 },
+          { top: "68%", w: "w-14", color: "bg-[#FFD43B]", delay: 0.45 },
+        ].map((line, i) => (
+          <motion.span
+            key={i}
+            style={{ top: line.top }}
+            initial={{ x: "110%", opacity: 0 }}
+            animate={{ x: "-140%", opacity: [0, 0.85, 0] }}
+            transition={{ duration: 1.45, delay: line.delay, repeat: Infinity, ease: "linear" }}
+            className={`absolute left-0 h-1.5 rounded-full ${line.w} ${line.color}`}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {[
+          { left: "71%", bottom: "18%", delay: 0 },
+          { left: "83%", bottom: "26%", delay: 0.4 },
+          { left: "60%", bottom: "30%", delay: 0.8 },
+        ].map((s, i) => (
+          <motion.span
+            key={i}
+            style={{ left: s.left, bottom: s.bottom }}
+            animate={{ y: [0, -64], opacity: [0, 1, 0], scale: [0.65, 1.15, 0.5] }}
+            transition={{ duration: 1.9, delay: s.delay, repeat: Infinity, ease: "easeOut" }}
+            className="absolute text-emerald"
+          >
+            <Sparkles size={18} strokeWidth={2.5} />
+          </motion.span>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <motion.span
+        animate={{ scale: [0.85, 1.28], opacity: [0.45, 0] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "easeOut" }}
+        className="h-44 w-44 rounded-full border-4 border-emerald sm:h-52 sm:w-52"
+      />
+    </div>
+  );
+}
+
+/* Scroll-scrubbed headline block — glides continuously on wheel movement */
+function ScrubbedChapterCopy({
+  chapter,
+  index,
+  progress,
+  reduce,
+  activeIndex,
+}: {
+  chapter: Chapter;
+  index: number;
+  progress: MotionValue<number>;
+  reduce: boolean | null;
+  activeIndex: number;
+}) {
+  const [inS, inE, outS, outE] = chapter.textRange;
+  const opacity = useTransform(progress, [inS, inE, outS, outE], [0, 1, 1, 0]);
+  const y = useTransform(progress, [inS, inE, outS, outE], [46, 0, 0, -46]);
+  const scale = useTransform(progress, [inS, inE, outS, outE], [0.96, 1, 1, 0.96]);
+
+  if (reduce) {
+    if (activeIndex !== index) return null;
+    return (
+      <div className="max-w-lg">
+        <h2
+          className="font-display text-[1.95rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[3.65rem]"
+          style={{ textWrap: "balance" }}
+        >
+          {chapter.headline}
+        </h2>
+        <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-ink/80 sm:mt-4 sm:text-base lg:mx-0 lg:text-lg">
+          {chapter.body}
+        </p>
+        <div className="mt-6 hidden items-center gap-4 border-t-2 border-ink/15 pt-5 lg:flex">
+          <div>
+            <p className="font-display text-3xl font-extrabold tracking-[-0.035em] tabular-nums text-ink">
+              {chapter.stat}
+            </p>
+            <p className="text-xs font-medium text-ink/65">{chapter.statLabel}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      aria-hidden={activeIndex !== index}
+      style={{
+        opacity,
+        y,
+        scale,
+        pointerEvents: activeIndex === index ? "auto" : "none",
+      }}
+      className="col-start-1 row-start-1 max-w-lg will-change-transform"
+    >
+      <h2
+        className="font-display text-[1.95rem] font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[3.65rem]"
+        style={{ textWrap: "balance" }}
+      >
+        {chapter.headline}
+      </h2>
+      <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-ink/80 sm:mt-4 sm:text-base lg:mx-0 lg:text-lg">
+        {chapter.body}
+      </p>
+
+      <div className="mt-6 hidden items-center gap-4 border-t-2 border-ink/15 pt-5 lg:flex">
+        <div>
+          <p className="font-display text-3xl font-extrabold tracking-[-0.035em] tabular-nums text-ink">
+            {index === 0 ? <TopUpCounter active={activeIndex === 0} /> : chapter.stat}
+          </p>
+          <p className="text-xs font-medium text-ink/65">{chapter.statLabel}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+/* Scroll-scrubbed floating corner badges */
+function ScrubbedCalloutBadge({
+  chapter,
+  slot,
+  progress,
+  reduce,
+}: {
+  chapter: Chapter;
+  slot: "top" | "bottom";
+  progress: MotionValue<number>;
+  reduce: boolean | null;
+}) {
+  const [inS, inE, outS, outE] = chapter.textRange;
+  const opacity = useTransform(progress, [inS, inE, outS, outE], [0, 1, 1, 0]);
+  const y = useTransform(
+    progress,
+    [inS, inE, outS, outE],
+    slot === "top" ? [24, 0, -8, -28] : [-20, 0, 8, 28],
+  );
+  const scale = useTransform(progress, [inS, inE, outS, outE], [0.84, 1, 1, 0.84]);
+  if (reduce) return null;
+  const Icon = chapter.accentIcon;
+  const cfg = slot === "top" ? chapter.floatingTop : chapter.floatingBottom;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{ opacity, y, scale }}
+      className={`pointer-events-none absolute z-30 hidden items-center gap-2 rounded-2xl border-2 border-ink px-4 py-2 font-display text-xs font-extrabold shadow-[4px_4px_0_#141414] sm:flex lg:text-sm ${
+        slot === "top"
+          ? "-left-1 -top-3 lg:-left-6 lg:top-6"
+          : "-bottom-3 -right-1 lg:-right-5 lg:bottom-8"
+      } ${cfg.tone}`}
+    >
+      {slot === "top" && <Icon size={15} strokeWidth={2.6} />}
+      <span className="whitespace-nowrap">{cfg.text}</span>
+    </motion.div>
+  );
+}
+
+function TopUpCounter({ active }: { active: boolean }) {
+  const [val, setVal] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const start = performance.now();
+    const duration = 950;
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - (1 - p) ** 3;
+      setVal(Math.round(eased * 25000));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+
+  return <>₦{val.toLocaleString("en-NG")}</>;
+}
+
 export function Loop() {
   const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  const [activeStop, setActiveStop] = useState(0);
-  const [manualStep, setManualStep] = useState<number | null>(null);
+  const runwayRef = useRef<HTMLElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  // Tall sticky runway: the track stays pinned in view from start to finish
-  // so the user watches the rider go Lekki -> Yaba -> Ikeja -> arrival transition!
   const { scrollYProgress } = useScroll({
-    target: sectionRef,
+    target: runwayRef,
     offset: ["start start", "end end"],
   });
 
+  // Silk-smooth spring scrubbing coupled tightly to user scroll wheel / touch
   const smooth = useSpring(scrollYProgress, {
-    stiffness: 120,
+    stiffness: 110,
     damping: 26,
-    restDelta: 0.001,
+    mass: 0.35,
+    restDelta: 0.0005,
   });
 
-  // Rider travels all the way across the road from 5% (Lekki) to 95% (Ikeja)
-  // within the first 78% of the sticky scroll runway.
-  const riderLeft = useTransform(smooth, [0, 0.78], ["5%", "95%"]);
-  const routeFill = useTransform(smooth, [0, 0.78], [0, 1]);
-  const riderTilt = useTransform(smooth, [0, 0.15, 0.72, 0.8], [0, -6, -6, 0]);
-  const wheelSpin = useTransform(smooth, [0, 0.78], [0, 720]);
+  // Subtle living frame depth tilt that breathes directly with scroll progression
+  const stageRotate = useTransform(smooth, [0, 0.25, 0.5, 0.75, 1], [-1.2, 1.4, -1.2, 1.2, 0]);
+  const stageY = useTransform(smooth, [0, 0.25, 0.5, 0.75, 1], [6, -6, 6, -6, 0]);
 
-  // Smooth arrival transition banner sweeps in from 76% -> 96%
-  const bannerOpacity = useTransform(smooth, [0.76, 0.9], [0, 1]);
-  const bannerScale = useTransform(smooth, [0.76, 0.92], [0.92, 1]);
-  const bannerY = useTransform(smooth, [0.76, 0.92], [28, 0]);
-  const cardDim = useTransform(smooth, [0.8, 0.98], [1, 0.94]);
+  // Bottom progress track, decorative rings & gliding rider marker
+  const progressScale = useTransform(smooth, [0, 1], [0.02, 1]);
+  const riderTrackLeft = useTransform(smooth, [0, 1], ["2%", "98%"]);
+  const ringRotateA = useTransform(smooth, [0, 1], [0, 90]);
+  const ringRotateB = useTransform(smooth, [0, 1], [0, -75]);
 
   useMotionValueEvent(smooth, "change", (v) => {
-    const next = v < 0.28 ? 0 : v < 0.56 ? 1 : v < 0.78 ? 2 : 3;
-    setActiveStop(next);
-    if (v > 0.04 && v < 0.98) {
-      setManualStep(null);
-    }
+    const next = v < 0.25 ? 0 : v < 0.56 ? 1 : v < 0.85 ? 2 : 3;
+    setActiveIndex(next);
   });
 
-  const step = manualStep ?? activeStop;
-  const stage = stages[step];
-  const passedYaba = activeStop >= 1;
-  const reachedIkeja = activeStop >= 2;
+  const jumpToChapter = (index: number) => {
+    const el = runwayRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const scrollable = el.offsetHeight - window.innerHeight;
+    const targetY = sectionTop + Math.max(0, scrollable) * targetStopFractions[index];
+    window.scrollTo({ top: targetY, behavior: reduce ? "auto" : "smooth" });
+  };
+
+  const current = chapters[activeIndex];
 
   return (
     <section
-      ref={sectionRef}
+      ref={runwayRef}
       id="how"
-      className="relative px-4 py-12 md:px-6 md:py-16"
+      aria-label="How Vevgo works"
+      className="relative h-[480vh] w-full scroll-mt-[-6.5rem] border-y-2 border-ink"
     >
-      {/* Tall scroll runway keeps the track pinned while the rider completes the full trip */}
-      <div className="relative mx-auto max-w-6xl lg:h-[260vh]">
-        <div className="lg:sticky lg:top-24">
-          <motion.div style={reduce ? undefined : { scale: cardDim }}>
-            {/* Header + Rider Track Card */}
-            <div className="rounded-[1.75rem] border-2 border-ink bg-white p-4 shadow-[6px_6px_0_#141414] sm:rounded-[2rem] sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-2xl font-extrabold leading-none tracking-[-0.03em] sm:text-4xl">
-                    How Vevgo works.
-                  </h2>
-                  <p className="mt-1.5 text-xs font-medium text-ink/75 sm:text-sm">
-                    {reachedIkeja
-                      ? "Rider arrived in Ikeja! Keep scrolling to see our launch zones."
-                      : "Keep scrolling to ride from Lekki to Ikeja."}
-                  </p>
-                </div>
+      {/* Full-viewport pinned canvas with expanding background color portals */}
+      <div
+        style={{ backgroundColor: chapters[0].surface }}
+        className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden px-4 pb-5 pt-20 sm:px-6 md:pb-8 md:pt-24 lg:px-10"
+      >
+        {/* Expanding Full-Viewport Pastel Portal Waves */}
+        {chapters.slice(1).map((chapter) => (
+          <BackgroundPortalWave
+            key={`bg-${chapter.id}`}
+            chapter={chapter}
+            progress={smooth}
+            reduce={reduce}
+          />
+        ))}
 
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[-0.02em] transition-colors ${
-                    reachedIkeja ? "bg-naira text-ink" : "bg-sun text-ink"
-                  }`}
+        {/* Soft geometric rings strictly in Vevgo's flat language */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <motion.div
+            style={reduce ? undefined : { rotate: ringRotateA }}
+            className="absolute -right-28 -top-28 h-80 w-80 rounded-full border-2 border-ink/10 bg-white/25 md:h-[30rem] md:w-[30rem]"
+          />
+          <motion.div
+            style={reduce ? undefined : { rotate: ringRotateB }}
+            className="absolute -bottom-32 -left-24 h-72 w-72 rounded-full border-2 border-ink/10 bg-white/20 md:h-[28rem] md:w-[28rem]"
+          />
+        </div>
+
+        {/* Center Hero Split: Scrubbed Editorial Copy + Continuous Portal Vector Canvas */}
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-5 lg:grid-cols-[0.88fr_1.12fr] lg:gap-12">
+          {/* LEFT: Scrubbed Copy Stack (no abrupt swap — glides seamlessly on scroll) */}
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <div className="flex items-center gap-2 text-xs font-semibold text-ink/75 sm:text-sm">
+              <span className="font-display font-extrabold text-emerald">How Vevgo works</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-display font-extrabold tabular-nums text-ink">
+                {current.index} / 04
+              </span>
+            </div>
+
+            <div className="mt-2.5 grid w-full sm:mt-4">
+              {chapters.map((chapter, idx) => (
+                <ScrubbedChapterCopy
+                  key={chapter.id}
+                  chapter={chapter}
+                  index={idx}
+                  progress={smooth}
+                  reduce={reduce}
+                  activeIndex={activeIndex}
+                />
+              ))}
+            </div>
+
+            {/* Primary Step Action (Desktop) */}
+            <div className="mt-6 hidden lg:flex">
+              {activeIndex < chapters.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => jumpToChapter(activeIndex + 1)}
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-5 py-2.5 font-display text-sm font-extrabold tracking-[-0.02em] shadow-[4px_4px_0_#141414] transition-transform hover:-translate-y-0.5"
                 >
-                  {reachedIkeja ? (
-                    <CheckCircle2 size={14} strokeWidth={2.6} />
-                  ) : (
-                    <MapPin size={14} strokeWidth={2.6} />
-                  )}
-                  {reachedIkeja ? "Arrived · Ikeja ✓" : `${stage.stop}`}
-                </span>
-              </div>
+                  <span>Next: {chapters[activeIndex + 1].label}</span>
+                  <ChevronDown size={16} strokeWidth={2.8} />
+                </button>
+              ) : (
+                <a
+                  href="#trust"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-emerald px-5 py-2.5 font-display text-sm font-extrabold tracking-[-0.02em] text-cream shadow-[4px_4px_0_#141414] transition-transform hover:-translate-y-0.5"
+                >
+                  <span>Explore launch zones</span>
+                  <ArrowDown size={16} strokeWidth={2.8} />
+                </a>
+              )}
+            </div>
+          </div>
 
-              {/* Sticky-visible Route Track */}
-              <div className="relative mt-6 overflow-hidden rounded-2xl border-2 border-ink bg-cream px-4 pb-10 pt-12 sm:px-8 sm:pb-11 sm:pt-14">
-                {/* Road bar */}
-                <div className="relative h-4 w-full rounded-full border-2 border-ink bg-white">
-                  <motion.div
-                    aria-hidden="true"
-                    className="h-full w-full origin-left rounded-full bg-naira"
-                    style={reduce ? { scaleX: 1 } : { scaleX: routeFill }}
-                  />
-                </div>
+          {/* RIGHT: Depth-Stacked Continuous Portal Illustration Stage */}
+          <div className="relative flex w-full items-center justify-center">
+            {chapters.map((chapter) => (
+              <ScrubbedCalloutBadge
+                key={`top-${chapter.id}`}
+                chapter={chapter}
+                slot="top"
+                progress={smooth}
+                reduce={reduce}
+              />
+            ))}
+            {chapters.map((chapter) => (
+              <ScrubbedCalloutBadge
+                key={`bot-${chapter.id}`}
+                chapter={chapter}
+                slot="bottom"
+                progress={smooth}
+                reduce={reduce}
+              />
+            ))}
 
-                {/* Road stops: Lekki -> Yaba -> Ikeja */}
-                {[
-                  { name: "Lekki", left: "5%", active: true },
-                  { name: "Yaba", left: "50%", active: passedYaba },
-                  { name: "Ikeja", left: "95%", active: reachedIkeja },
-                ].map((stop) => (
-                  <div
-                    key={stop.name}
-                    className="absolute top-[2.65rem] flex -translate-x-1/2 flex-col items-center sm:top-[3.15rem]"
-                    style={{ left: stop.left }}
+            <motion.div
+              style={
+                reduce
+                  ? undefined
+                  : { rotate: stageRotate, y: stageY, willChange: "transform" }
+              }
+              className="relative aspect-[4/3] w-full max-w-[520px] overflow-hidden rounded-[2rem] border-[3px] border-ink shadow-[8px_8px_0_#141414] sm:rounded-[2.5rem] sm:shadow-[11px_11px_0_#141414] lg:max-w-[640px]"
+            >
+              {chapters.map((chapter, idx) => (
+                <PortalArtworkLayer
+                  key={chapter.id}
+                  chapter={chapter}
+                  index={idx}
+                  progress={smooth}
+                  reduce={reduce}
+                  activeIndex={activeIndex}
+                />
+              ))}
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Bottom Journey Navigation Rail with Gliding Rider Indicator */}
+        <div className="relative z-10 mx-auto w-full max-w-6xl pt-3">
+          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <nav
+              aria-label="How Vevgo works steps"
+              className="flex w-full items-center justify-center gap-1.5 sm:w-auto sm:gap-2"
+            >
+              {chapters.map((chapter, idx) => {
+                const active = idx === activeIndex;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => jumpToChapter(idx)}
+                    aria-current={active ? "step" : undefined}
+                    className={`relative flex shrink-0 items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1.5 font-display text-xs font-extrabold whitespace-nowrap transition-transform hover:-translate-y-0.5 sm:px-4 sm:py-2 ${
+                      active
+                        ? "bg-ink text-cream shadow-[2px_2px_0_#00A859]"
+                        : "bg-cream/85 text-ink hover:bg-white"
+                    }`}
                   >
-                    <motion.span
-                      animate={
-                        stop.active && !reduce
-                          ? { scale: [1, 1.25, 1] }
-                          : { scale: 1 }
-                      }
-                      transition={{ duration: 0.4 }}
-                      className={`h-6 w-6 rounded-full border-2 border-ink shadow-[2px_2px_0_#141414] transition-colors ${
-                        stop.active ? "bg-emerald" : "bg-sun"
-                      }`}
-                    />
-                    <span className="mt-2 font-display text-xs font-extrabold tracking-[-0.02em] sm:text-sm">
-                      {stop.name}
-                    </span>
-                  </div>
-                ))}
+                    <span className="tabular-nums opacity-75">{chapter.index}</span>
+                    <span className={active ? "inline" : "hidden sm:inline"}>{chapter.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
 
-                {/* Animated flat-vector Vevgo delivery bike */}
+            {/* Progress Track with Gliding Mini Rider Badge */}
+            <div className="flex w-full max-w-[260px] items-center gap-3 sm:w-64">
+              <div className="relative h-3 flex-1 rounded-full border-2 border-ink bg-white">
                 <motion.div
                   aria-hidden="true"
-                  className="absolute top-2 z-10 -translate-x-1/2 sm:top-3"
-                  style={{
-                    left: reduce ? "95%" : riderLeft,
-                    rotate: reduce ? 0 : riderTilt,
-                  }}
+                  className="h-full w-full origin-left rounded-full bg-naira"
+                  style={
+                    reduce
+                      ? { scaleX: (activeIndex + 1) / chapters.length }
+                      : { scaleX: progressScale }
+                  }
+                />
+                <motion.span
+                  aria-hidden="true"
+                  style={
+                    reduce
+                      ? { left: `${((activeIndex + 1) / chapters.length) * 100}%` }
+                      : { left: riderTrackLeft }
+                  }
+                  className="absolute top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-ink bg-[#FFD43B] text-ink shadow-[1px_1px_0_#141414]"
                 >
-                  <svg
-                    viewBox="0 0 72 48"
-                    className="h-11 w-16 drop-shadow-[2px_2px_0_#141414] sm:h-12 sm:w-[4.5rem]"
-                    fill="none"
-                  >
-                    {/* Speed lines */}
-                    <motion.g
-                      animate={reduce ? undefined : { opacity: [0.3, 1, 0.3], x: [-2, 0, -2] }}
-                      transition={{ duration: 0.6, repeat: Infinity }}
-                    >
-                      <rect x="0" y="20" width="8" height="3" rx="1.5" fill="#E25B2D" />
-                      <rect x="2" y="26" width="6" height="3" rx="1.5" fill="#00A859" />
-                    </motion.g>
-                    {/* Green delivery box */}
-                    <rect x="10" y="13" width="18" height="15" rx="4" fill="#00A859" />
-                    <rect x="15" y="17" width="8" height="4" rx="2" fill="#FFF2C6" />
-                    {/* Rider */}
-                    <circle cx="38" cy="9" r="6" fill="#7D4427" />
-                    <path d="M30 27c2-9 6-13 10-13s6 4 8 13H30Z" fill="#0C513F" />
-                    <path d="M32 8c0-4 3-7 6-7 4 0 7 3 7 7H32Z" fill="#FFD43B" />
-                    {/* Bike body */}
-                    <path d="M16 28h34c6 0 10 4 10 8H16v-8Z" fill="#FFD43B" />
-                    <rect x="49" y="16" width="5" height="14" rx="2.5" fill="#141414" />
-                    {/* Spinning wheels */}
-                    <motion.g
-                      style={{
-                        rotate: reduce ? 0 : wheelSpin,
-                        transformOrigin: "23px 37px",
-                      }}
-                    >
-                      <circle cx="23" cy="37" r="7.5" fill="#141414" />
-                      <circle cx="23" cy="37" r="3" fill="#FFF9EB" />
-                      <rect x="22" y="30" width="2" height="5" fill="#FFD43B" />
-                    </motion.g>
-                    <motion.g
-                      style={{
-                        rotate: reduce ? 0 : wheelSpin,
-                        transformOrigin: "54px 37px",
-                      }}
-                    >
-                      <circle cx="54" cy="37" r="7.5" fill="#141414" />
-                      <circle cx="54" cy="37" r="3" fill="#FFF9EB" />
-                      <rect x="53" y="30" width="2" height="5" fill="#FFD43B" />
-                    </motion.g>
-                  </svg>
-                </motion.div>
+                  <Bike size={12} strokeWidth={2.8} />
+                </motion.span>
               </div>
-            </div>
-
-            {/* Interactive Steps + Live Stage synced to the bike */}
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-stretch">
-              <ol className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1" aria-label="How Vevgo connects">
-                {loopSteps.map((item, index) => {
-                  const selected = index === step;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => setManualStep(index)}
-                        aria-pressed={selected}
-                        className={`grid w-full grid-cols-[2.1rem_1fr] items-start gap-3 rounded-2xl border-2 border-ink p-3.5 text-left shadow-[3px_3px_0_#141414] transition-all hover:-translate-y-0.5 ${
-                          selected ? "bg-mint" : "bg-white"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-8 w-8 place-items-center rounded-full border-2 border-ink font-display text-sm font-extrabold ${
-                            selected ? "bg-emerald text-cream" : "bg-cream text-ink"
-                          }`}
-                        >
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block font-display text-base font-extrabold tracking-[-0.02em] sm:text-lg">
-                            {item.title}
-                          </span>
-                          <span className="mt-0.5 block text-xs leading-relaxed text-ink/75 sm:text-sm">
-                            {item.body}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={step}
-                  initial={reduce ? false : { opacity: 0, y: 12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.98 }}
-                  transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                  className={`flex flex-col justify-between rounded-[2rem] border-2 border-ink p-5 shadow-[6px_6px_0_#141414] ${stage.bg}`}
-                >
-                  <div>
-                    <p className="inline-flex rounded-full border-2 border-ink bg-white px-3 py-1 font-display text-xs font-extrabold tracking-[-0.02em]">
-                      {stage.chip}
-                    </p>
-                    <p className="mt-3 font-display text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-                      {stage.title}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed sm:text-base">
-                      {stage.line}
-                    </p>
-                  </div>
-                  <img
-                    src={stage.img}
-                    alt={stage.title}
-                    className="mt-4 h-44 w-full rounded-2xl border-2 border-ink bg-white/70 object-contain p-2 sm:h-52"
-                  />
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </motion.div>
-
-          {/* Cool arrival transition banner into the next section (#trust) */}
-          <motion.div
-            style={
-              reduce
-                ? undefined
-                : { opacity: bannerOpacity, scale: bannerScale, y: bannerY }
-            }
-            className="mt-5 flex justify-center"
-          >
-            <a
-              href="#trust"
-              className="group inline-flex w-full items-center justify-between gap-4 rounded-3xl border-2 border-ink bg-emerald px-5 py-4 text-cream shadow-[5px_5px_0_#141414] transition-transform hover:-translate-y-0.5 sm:w-auto sm:rounded-full sm:px-7"
-            >
-              <span className="font-display text-sm font-extrabold tracking-[-0.02em] sm:text-base">
-                Ikeja reached — see where we&apos;re launching next
+              <span className="shrink-0 font-display text-[11px] font-extrabold tabular-nums text-ink/75 whitespace-nowrap">
+                {current.index}/04
               </span>
-              <motion.span
-                animate={reduce ? undefined : { y: [0, 4, 0] }}
-                transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-ink bg-sun text-ink"
-              >
-                <ArrowDown size={16} strokeWidth={2.8} />
-              </motion.span>
-            </a>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, Gift, Home, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { services } from "../data/content";
 import { NavMenu } from "./Dropdown";
 import { PressButton } from "./Pressable";
+import groceryImg from "../assets/images/vevgo_svc_grocery_1798015016770.jpg";
+import parcelImg from "../assets/images/vevgo_svc_parcel_1798015017471.jpg";
+import billsImg from "../assets/images/vevgo_svc_bills_1798015018828.jpg";
+import homeImg from "../assets/images/vevgo_svc_home_1798015016136.jpg";
+import rewardsImg from "../assets/images/vevgo_svc_rewards_1798015016071.jpg";
 
 const links = [
   { href: "#how", label: "How it works" },
@@ -11,22 +16,22 @@ const links = [
   { href: "#trust", label: "Locations" },
 ];
 
-const hasRaster = new Set(["ride", "food", "grocery", "parcel", "bills", "wallet"]);
+const serviceThumbs: Record<string, string> = {
+  grocery: groceryImg,
+  parcel: parcelImg,
+  bills: billsImg,
+  home: homeImg,
+  rewards: rewardsImg,
+};
 
 function ServiceThumb({ id, image }: { id: string; image: string }) {
-  if (hasRaster.has(id)) {
-    return (
-      <img
-        src={image}
-        alt=""
-        className="h-9 w-9 shrink-0 rounded-xl border border-ink object-cover"
-      />
-    );
-  }
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-ink bg-cream text-emerald">
-      {id === "home" ? <Home size={16} strokeWidth={2.5} /> : <Gift size={16} strokeWidth={2.5} />}
-    </span>
+    <img
+      src={serviceThumbs[id] ?? image}
+      alt=""
+      referrerPolicy="no-referrer"
+      className="h-9 w-9 shrink-0 rounded-xl border border-ink object-cover"
+    />
   );
 }
 
@@ -120,7 +125,7 @@ export function Navbar() {
                 document.getElementById("waitlist")?.scrollIntoView();
               }}
             >
-              Join waitlist
+              Save my spot
             </PressButton>
             <button
               type="button"
@@ -202,7 +207,7 @@ export function Navbar() {
                     document.getElementById("waitlist")?.scrollIntoView();
                   }}
                 >
-                  Join waitlist
+                  Save my spot
                 </PressButton>
               </div>
             </motion.div>

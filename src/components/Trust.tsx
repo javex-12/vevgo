@@ -22,10 +22,10 @@ export function Trust() {
       <div className="px-4 md:px-6">
         <div className="mx-auto max-w-6xl">
           <h2 className="font-display text-3xl font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-            Where we are launching first.
+            First stops on the map.
           </h2>
           <p className="mt-3 max-w-xl text-base leading-relaxed text-ink/80 sm:mt-4 sm:text-lg">
-            We are rolling out neighborhood by neighborhood across Lagos and Abuja. Pick your area to see our expected delivery times.
+            We are opening street by street across Lagos and Abuja so every delivery arrives quick and warm. Pick a neighbourhood for estimated arrival windows.
           </p>
         </div>
       </div>
@@ -102,7 +102,7 @@ export function Trust() {
         >
           <div>
             <p className="font-display text-xs font-extrabold tracking-[-0.02em] text-emerald sm:text-sm">
-              Expected arrival time
+              Target arrival
             </p>
             <h3 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
               {city.name}
@@ -112,7 +112,7 @@ export function Trust() {
               {city.eta}
             </p>
             <p className="mt-1 text-xs text-ink/70 sm:text-sm">
-              Average time once we launch in your area.
+              Typical window once your neighbourhood opens.
             </p>
           </div>
           <p className="mt-5 rounded-2xl border-2 border-ink bg-white p-4 text-sm leading-relaxed sm:mt-6 sm:text-base">

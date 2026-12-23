@@ -80,18 +80,18 @@ export function Waitlist() {
   }
 
   return (
-    <section id="waitlist" className="overflow-x-clip px-4 py-14 md:px-6 md:py-20">
-      <div className="relative mx-auto grid max-w-6xl overflow-hidden rounded-[2rem] border-2 border-ink bg-emerald text-cream shadow-[6px_6px_0_#141414] lg:grid-cols-[0.9fr_1.1fr]">
+    <section id="waitlist" className="relative z-20 overflow-x-clip px-4 py-14 md:px-6 md:py-20">
+      <div className="relative mx-auto grid max-w-6xl rounded-[2rem] border-2 border-ink bg-emerald text-cream shadow-[6px_6px_0_#141414] lg:grid-cols-[0.9fr_1.1fr]">
         {done && !reduce ? <Confetti /> : null}
-        <div className="p-6 sm:p-10">
+        <div className="rounded-t-[calc(2rem-2px)] p-6 sm:p-10 lg:rounded-l-[calc(2rem-2px)] lg:rounded-tr-none">
           <p className="inline-flex rounded-full border-2 border-cream px-3 py-1 font-display text-xs font-extrabold tracking-[-0.02em] sm:text-sm">
-            First 5,000 Early Members
+            First 5,000 invites
           </p>
           <h2 className="mt-4 font-display text-3xl font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
-            Join before we launch in your area.
+            Save your spot before launch day.
           </h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-cream/85 sm:text-lg">
-            We are opening in Lekki, Victoria Island, Ikeja, Yaba, Surulere, and Abuja first. Waitlist members get early access and launch bonuses.
+            We open in Lekki, VI, Ikeja, Yaba, Surulere, and Abuja first. Early names get first access plus launch credit on day one.
           </p>
           <ul className="mt-6 grid gap-3">
             {perks.map((perk) => (
@@ -103,7 +103,7 @@ export function Waitlist() {
           </ul>
         </div>
 
-        <div className="bg-cream p-6 text-ink sm:p-10">
+        <div className="relative rounded-b-[calc(2rem-2px)] bg-cream p-6 text-ink sm:p-10 lg:rounded-r-[calc(2rem-2px)] lg:rounded-bl-none">
           <AnimatePresence mode="wait">
             {done ? (
               <motion.div
@@ -115,17 +115,17 @@ export function Waitlist() {
                 className="flex h-full min-h-[340px] flex-col justify-center"
               >
                 <p className="font-display text-sm font-extrabold tracking-[-0.02em] text-emerald">
-                  You&apos;re on the list!
+                  Spot saved.
                 </p>
                 <h3 className="mt-2 font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
-                  Welcome, {done.name.split(" ")[0]}.
+                  Good to have you, {done.name.split(" ")[0]}.
                 </h3>
                 <p className="mt-3 max-w-md text-base leading-relaxed sm:text-lg">
                   {done.role === "driver"
-                    ? "Our rider team will reach out as soon as onboarding opens in your area."
+                    ? "Our rider team will drop you a note as soon as onboarding opens in your area."
                     : done.role === "vendor"
-                      ? "Our partner team will message you next to help set up your menu or store."
-                      : "We will send you a message first when Vevgo goes live in your neighborhood."}
+                      ? "Our partner team will reach out next to get your menu or store ready for day one."
+                      : "You will hear from us first the moment Vevgo goes live on your street."}
                 </p>
                 <PressButton
                   className="mt-6 w-fit"
@@ -232,10 +232,10 @@ export function Waitlist() {
                 </label>
 
                 <PressButton type="submit" disabled={pending} className="mt-2 w-full disabled:opacity-70">
-                  {pending ? "Saving your spot…" : "Join the waitlist"}
+                  {pending ? "Saving your spot..." : "Save my spot"}
                 </PressButton>
                 <p className="text-xs leading-relaxed text-ink/70 sm:text-sm">
-                  We will only message you when we launch in your area. No spam, ever.
+                  One message when your neighbourhood opens. Zero spam, promise.
                 </p>
               </motion.form>
             )}
@@ -268,7 +268,7 @@ function Confetti() {
   );
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[calc(2rem-2px)]" aria-hidden="true">
       {pieces.map((piece) => (
         <motion.span
           key={piece.id}

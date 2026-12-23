@@ -1,11 +1,25 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { MapPin, Package, Utensils, Zap } from "lucide-react";
-import { greetings, loopModes, type LoopMode } from "../data/content";
+import { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { ArrowDownRight } from "lucide-react";
+import { greetings } from "../data/content";
 import { useAnimatedNumber } from "../lib/useAnimatedNumber";
 import { PressButton } from "./Pressable";
+import frame1Img from "../assets/images/vevgo_hero_lagos_world_1798014620971.jpg";
+import frame2Img from "../assets/images/vevgo_hero_frame_2_1798015293751.jpg";
+import frame3Img from "../assets/images/vevgo_hero_frame_3_1798015294311.jpg";
 
 const spring = { type: "spring" as const, stiffness: 420, damping: 28, mass: 0.7 };
+const smoothEase = [0.22, 1, 0.36, 1] as const;
+
+// Crisp ping-pong cel-animation sequence (all 3 frames share the exact locked cream sky & bridge)
+const celFrames = [frame1Img, frame2Img, frame3Img];
+const celSequence = [0, 1, 2, 1];
 
 const faces = [
   { bg: "#8D5A3C", label: "Adaeze" },
@@ -15,22 +29,19 @@ const faces = [
   { bg: "#A56B45", label: "Fatima" },
 ];
 
-const heroAssets: Record<LoopMode, { src: string; badge: string; bg: string; icon: "pin" | "food" | "pkg" | "zap" }> = {
-  ride: { src: "/illustrations/scene-move.png", badge: "Lekki → VI", bg: "bg-[#B8F5CE]", icon: "pin" },
-  chop: { src: "/illustrations/food.jpg", badge: "Fresh & Hot", bg: "bg-[#FFE2D1]", icon: "food" },
-  shop: { src: "/illustrations/grocery.jpg", badge: "Same-day drop", bg: "bg-[#D9F7E6]", icon: "pkg" },
-  send: { src: "/illustrations/parcel.jpg", badge: "Tracked live", bg: "bg-[#DCF0FF]", icon: "pkg" },
-  pay: { src: "/illustrations/bills.jpg", badge: "Instant credit", bg: "bg-white", icon: "zap" },
-};
-
 export function Hero() {
   const reduce = useReducedMotion();
   const [greet, setGreet] = useState(0);
-  const [mode, setMode] = useState<LoopMode>("ride");
+  const [seqStep, setSeqStep] = useState(0);
   const count = useAnimatedNumber(2400);
-  const active = loopModes.find((item) => item.id === mode) ?? loopModes[0];
-  const minutes = useAnimatedNumber(active.minutes);
-  const asset = heroAssets[active.id];
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
+  const copyY = useTransform(scrollYProgress, [0, 1], [0, -28]);
 
   useEffect(() => {
     if (reduce) return;
@@ -40,14 +51,91 @@ export function Hero() {
     return () => window.clearInterval(timer);
   }, [reduce]);
 
+  // Fast crisp frame-by-frame 2D cel animation loop (~380ms per beat)
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setInterval(() => {
+      setSeqStep((step) => (step + 1) % celSequence.length);
+    }, 380);
+    return () => window.clearInterval(timer);
+  }, [reduce]);
+
+  const activeFrame = reduce ? 0 : celSequence[seqStep];
+
   return (
-    <section id="top" className="overflow-x-clip px-4 pb-14 pt-28 sm:pt-32 md:px-6 md:pb-20 md:pt-40">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
-        <div className="min-w-0">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[-0.02em] shadow-[3px_3px_0_#141414] sm:text-sm">
+    <section
+      ref={sectionRef}
+      id="top"
+      className="relative flex min-h-[92svh] items-center overflow-hidden border-b-2 border-ink bg-[#FFF7DC] px-4 pb-16 pt-28 sm:pt-32 md:px-6 md:pb-20 md:pt-36"
+    >
+      {/* FULL-BLEED 2D FRAME-TO-FRAME ANIMATED VECTOR BACKGROUND */}
+      <motion.div
+        aria-hidden="true"
+        style={reduce ? undefined : { y: bgY, willChange: "transform" }}
+        className="pointer-events-none absolute -inset-y-6 inset-x-0 z-0"
+      >
+        <div className="relative h-full w-full">
+          {celFrames.map((src, idx) => (
+            <img
+              key={idx}
+              src={src}
+              alt=""
+              referrerPolicy="no-referrer"
+              style={{
+                opacity: idx === 0 || activeFrame === idx ? 1 : 0,
+                transition: reduce ? "none" : "opacity 280ms ease-in-out",
+              }}
+              className="absolute inset-0 h-full w-full object-cover object-[74%_center] sm:object-[68%_center] lg:object-[78%_center]"
+            />
+          ))}
+        </div>
+
+        {/* Crisp 2D gliding speed lines across the lower vector scene */}
+        {!reduce && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <motion.span
+              initial={{ x: "110%", opacity: 0 }}
+              animate={{ x: "-120%", opacity: [0, 0.85, 0] }}
+              transition={{ duration: 2.8, repeat: Infinity, ease: "linear", repeatDelay: 0.7 }}
+              className="absolute bottom-[18%] left-0 h-1.5 w-24 rounded-full bg-[#00A859]/80"
+            />
+            <motion.span
+              initial={{ x: "110%", opacity: 0 }}
+              animate={{ x: "-120%", opacity: [0, 0.75, 0] }}
+              transition={{ duration: 3.4, repeat: Infinity, ease: "linear", delay: 0.9, repeatDelay: 1.1 }}
+              className="absolute bottom-[26%] left-0 h-1 w-16 rounded-full bg-[#FFFFFF]/90"
+            />
+          </div>
+        )}
+      </motion.div>
+
+      {/* SOFT FLAT 2D SCRIM */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-cream/92 via-cream/78 to-cream/48 lg:bg-gradient-to-r lg:from-cream lg:via-cream/86 lg:to-cream/10"
+      />
+
+      {/* Bottom warm seam fade */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-20 bg-gradient-to-t from-cream to-transparent"
+      />
+
+      {/* FOREGROUND HERO COPY */}
+      <motion.div
+        style={reduce ? undefined : { y: copyY }}
+        className="relative z-10 mx-auto w-full max-w-6xl"
+      >
+        <div className="max-w-xl lg:max-w-2xl">
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: smoothEase }}
+            className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-white/95 px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[-0.02em] shadow-[3px_3px_0_#141414] sm:text-sm"
+          >
             <span className="h-2.5 w-2.5 rounded-full bg-naira" aria-hidden="true" />
-            Launching soon in Lagos &amp; Abuja
-          </p>
+            Opening soon · Lagos &amp; Abuja
+          </motion.p>
 
           <div className="h-8 overflow-hidden sm:h-9" aria-live="polite">
             <AnimatePresence mode="wait">
@@ -60,38 +148,60 @@ export function Hero() {
                 className="font-display text-base font-extrabold tracking-[-0.02em] text-emerald sm:text-lg"
               >
                 {greetings[greet].text}
-                <span className="ml-2 font-sans text-xs font-medium text-ink/70 sm:text-sm">
+                <span className="ml-2 font-sans text-xs font-medium text-ink/75 sm:text-sm">
                   {greetings[greet].note}
                 </span>
               </motion.p>
             </AnimatePresence>
           </div>
 
-          <h1 className="max-w-3xl font-display text-[2.3rem] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-[4.25rem]">
-            Rides, food, groceries &amp; bills.
-            <span className="mt-2 block text-emerald">All in one app.</span>
-          </h1>
+          <motion.h1
+            initial={reduce ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.06, ease: smoothEase }}
+            className="max-w-2xl font-display text-[2.4rem] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[4.35rem]"
+            style={{ textWrap: "balance" }}
+          >
+            Rides, meals, errands &amp; bills.
+            <span className="mt-2 block text-emerald">Finally under one roof.</span>
+          </motion.h1>
 
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/80 sm:mt-5 sm:text-lg">
-            Whether you need a ride across Lagos, hot jollof at midnight, market groceries, parcel delivery, or instant airtime — Vevgo handles it fast.
-          </p>
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.14, ease: smoothEase }}
+            className="mt-4 max-w-lg text-base font-medium leading-relaxed text-ink/85 sm:mt-5 sm:text-lg"
+          >
+            Stop hopping between five apps just to get through a Tuesday in Lagos. Book a car, order hot jollof, send a parcel, and sort your power bill from one wallet.
+          </motion.p>
 
-          <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center">
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.2, ease: smoothEase }}
+            className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center"
+          >
             <PressButton
               className="w-full sm:w-auto"
               onClick={() => document.getElementById("waitlist")?.scrollIntoView()}
             >
-              Join the waitlist
+              Save my spot
             </PressButton>
             <a
-              href="#services"
-              className="inline-flex w-full items-center justify-center rounded-full border-2 border-ink bg-white px-5 py-3 font-display text-[15px] font-extrabold tracking-[-0.02em] shadow-[4px_4px_0_#141414] transition-transform hover:-translate-y-0.5 sm:w-auto"
+              href="#how"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-white/95 px-5 py-3 font-display text-[15px] font-extrabold tracking-[-0.02em] shadow-[4px_4px_0_#141414] transition-transform hover:-translate-y-0.5 sm:w-auto"
             >
-              Explore 8 services
+              <span>See how it works</span>
+              <ArrowDownRight size={17} strokeWidth={2.6} />
             </a>
-          </div>
+          </motion.div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-4">
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.28, ease: smoothEase }}
+            className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-4"
+          >
             <div className="flex -space-x-2.5" aria-hidden="true">
               {faces.map((face) => (
                 <span
@@ -105,118 +215,11 @@ export function Hero() {
               ))}
             </div>
             <p className="max-w-xs font-display text-sm font-extrabold leading-tight tracking-[-0.02em] sm:text-base">
-              <span className="tabular-nums">{count.toLocaleString("en-NG")}+</span> Nigerians already on the waitlist
+              <span className="tabular-nums">{count.toLocaleString("en-NG")}+</span> Nigerians already waiting
             </p>
-          </div>
-        </div>
-
-        <div
-          className="relative min-w-0"
-          role="region"
-          aria-label="Live Vevgo Preview"
-          onKeyDown={(event) => {
-            const index = loopModes.findIndex((item) => item.id === mode);
-            if (event.key === "ArrowRight") {
-              setMode(loopModes[(index + 1) % loopModes.length].id);
-            }
-            if (event.key === "ArrowLeft") {
-              setMode(loopModes[(index - 1 + loopModes.length) % loopModes.length].id);
-            }
-          }}
-        >
-          <motion.div
-            aria-hidden="true"
-            animate={reduce ? undefined : { y: [0, -7, 0] }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -left-3 -top-3 z-10 hidden rounded-2xl border-2 border-ink bg-naira px-3 py-1.5 font-display text-xs font-extrabold tracking-[-0.02em] shadow-[3px_3px_0_#141414] sm:block"
-          >
-            Live preview
           </motion.div>
-
-          <div className="rounded-[1.75rem] border-2 border-ink bg-white p-3 shadow-[6px_6px_0_#141414] sm:rounded-[2rem] sm:p-4">
-            {/* Switcher tabs */}
-            <div
-              className="no-scrollbar flex gap-1.5 overflow-x-auto pb-3"
-              role="radiogroup"
-              aria-label="Preview a Vevgo service"
-            >
-              {loopModes.map((item) => {
-                const selected = item.id === mode;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setMode(item.id)}
-                    className={`relative shrink-0 rounded-full border-2 border-ink px-3.5 py-1.5 font-display text-xs font-extrabold tracking-[-0.02em] sm:px-4 sm:py-2 sm:text-sm ${
-                      selected ? "text-cream" : "bg-cream text-ink hover:bg-sun"
-                    }`}
-                  >
-                    {selected ? (
-                      <motion.span
-                        layoutId="hero-mode-pill"
-                        className="absolute inset-0 rounded-full bg-ink"
-                        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 460, damping: 32 }}
-                      />
-                    ) : null}
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={`relative overflow-hidden rounded-[1.35rem] border-2 border-ink ${active.tone}`}>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={active.id}
-                  initial={reduce ? false : { opacity: 0, y: 14, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.98 }}
-                  transition={spring}
-                  className="flex flex-col"
-                >
-                  <div className={`relative overflow-hidden ${asset.bg}`}>
-                    <motion.img
-                      src={asset.src}
-                      alt={`${active.label} illustration`}
-                      animate={reduce ? undefined : { y: [0, -5, 0] }}
-                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                      whileHover={reduce ? undefined : { scale: 1.04 }}
-                      className="h-56 w-full object-contain p-2 sm:h-64"
-                    />
-                    <motion.div
-                      aria-hidden="true"
-                      animate={reduce ? undefined : { y: [0, -6, 0], rotate: [-2, 2, -2] }}
-                      transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-[#FFD43B] px-2.5 py-1 font-display text-xs font-extrabold shadow-[2px_2px_0_#141414]"
-                    >
-                      {asset.icon === "pin" ? <MapPin size={12} strokeWidth={2.6} /> : null}
-                      {asset.icon === "food" ? <Utensils size={12} strokeWidth={2.6} className="text-[#E25B2D]" /> : null}
-                      {asset.icon === "pkg" ? <Package size={12} strokeWidth={2.6} className="text-emerald" /> : null}
-                      {asset.icon === "zap" ? <Zap size={12} strokeWidth={2.6} className="text-emerald" /> : null}
-                      {asset.badge}
-                    </motion.div>
-                  </div>
-
-                  <div className="m-3 rounded-2xl border-2 border-ink bg-cream p-3.5 sm:p-4">
-                    <p className="font-display text-xs font-extrabold tracking-[-0.02em] text-emerald sm:text-sm">
-                      {active.detail}
-                    </p>
-                    <p className="mt-1 font-display text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
-                      {active.route}
-                    </p>
-                    <p className="mt-1.5 font-display text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
-                      <span className="tabular-nums">{minutes}</span>
-                      <span className="ml-1.5 text-base sm:text-lg">{active.unit}</span>
-                    </p>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

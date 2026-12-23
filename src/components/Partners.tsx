@@ -4,9 +4,9 @@ import { partnerTabs, ROLE_EVENT, type Role } from "../data/content";
 import { PressButton } from "./Pressable";
 
 const partnerImages: Record<Role, { src: string; badge: string }> = {
-  user: { src: "/illustrations/wallet.jpg", badge: "1 wallet for all 8" },
-  driver: { src: "/illustrations/ride.jpg", badge: "Fast payouts" },
-  vendor: { src: "/illustrations/food.jpg", badge: "Grow your orders" },
+  user: { src: "/illustrations/wallet.jpg", badge: "One wallet, eight runs" },
+  driver: { src: "/illustrations/ride.jpg", badge: "Straight payouts" },
+  vendor: { src: "/illustrations/food.jpg", badge: "Busier kitchens" },
 };
 
 export function Partners() {
@@ -26,7 +26,7 @@ export function Partners() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-xl">
             <h2 className="font-display text-3xl font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-              Built for customers, riders &amp; stores.
+              Made for everyone on the move.
             </h2>
           </div>
           <div

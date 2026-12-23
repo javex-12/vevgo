@@ -28,10 +28,10 @@ export function Footer() {
         <div className="mt-8 flex flex-col gap-6 border-t-2 border-ink pt-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="inline-flex rounded-full border-2 border-ink bg-mint px-3 py-1 font-display text-xs font-extrabold tracking-[-0.02em] shadow-[3px_3px_0_#141414] sm:text-sm">
-              Built in Lagos, Nigeria
+              Built in Lagos
             </p>
             <p className="mt-3 max-w-sm text-sm leading-relaxed sm:text-base">
-              Rides, food, groceries, parcels, bills, wallet, home services, and rewards — all together in one simple app.
+              Rides, hot meals, groceries, parcels, bills, wallet, home pros, and cashback living together in one calm app.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
@@ -59,7 +59,7 @@ export function Footer() {
         </ul>
 
         <p className="mt-8 text-xs text-ink/70 sm:text-sm">
-          © {new Date().getFullYear()} Vevgo Networks. Coming soon to Lagos &amp; Abuja.
+          © {new Date().getFullYear()} Vevgo Networks. Rolling out across Lagos &amp; Abuja.
         </p>
       </div>
     </footer>
